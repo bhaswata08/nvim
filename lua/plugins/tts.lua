@@ -6,8 +6,8 @@ return {
   config = function()
     require('tts').setup({
       -- Backend selection: 'auto', 'macos', 'openai'
-      -- 'openai' means the OpenAI-compatible HTTP API, which kokoro-fastapi
-      -- serves locally. 'auto' probes the macOS `say` backend first and finds
+      -- 'openai' means the OpenAI-compatible HTTP API, which the local Phonon
+      -- server speaks. 'auto' probes the macOS `say` backend first and finds
       -- nothing on Linux.
       backend = 'openai',
 
@@ -21,16 +21,18 @@ return {
         modulation = nil,        -- Voice modulation
       },
 
-      -- Local kokoro-fastapi, declared as an oci-container in modules/hardware.nix.
+      -- Local Phonon server (Hadley voice), a user service in configs/phonon-tts.nix
+      -- of the nixcfg repo. It replaced a kokoro-fastapi container on 2026-12-08
+      -- and serves the same API on the same port.
       -- tts.nvim skips the API key check for any api_url that is not
       -- api.openai.com, so no key is needed.
       openai = {
         api_key = nil,
         api_url = 'http://127.0.0.1:8880/v1/audio/speech',
-        model = 'kokoro',
-        voice = 'af_heart',      -- af_*/am_* are US voices, bf_*/bm_* are UK
-        speed = 1.6,             -- 0.25-4.0; measured ~277 wpm on af_heart
-                                 -- (1.0 is 174 wpm, 1.3 is 212)
+        model = 'phonon',        -- ignored by the server
+        voice = 'Hadley',        -- the only voice it serves; any name maps to Hadley
+        speed = 1.6,             -- 0.25-4.0; Phonon has no speed control, so the
+                                 -- server applies ffmpeg atempo (pitch kept)
         format = 'mp3',          -- mp3, opus, aac, flac
         headers = {},            -- Custom headers
         timeout = 30,            -- Request timeout in seconds
@@ -45,9 +47,9 @@ return {
         -- brackets along with it.
         segmentation = 'sentence',           -- Split text into segments: 'line', 'sentence', or 'none'
         lines_per_segment = 2,               -- 'line' mode only, unused while segmentation is 'sentence'
-        -- Only the first segment is ever waited on, since kokoro synthesizes at
-        -- ~4x realtime and prefetch_next stays ahead after that. One sentence is
-        -- under a second.
+        -- Only the first segment is ever waited on, since Phonon synthesizes at
+        -- ~12x realtime at 1.6x and prefetch_next stays ahead after that. One
+        -- sentence is well under a second.
         chunk_size = 500,                    -- Max segment length before a segment is split further ('sentence' mode only)
         pause_between_chunks = 0,            -- Delay between segments on natural advance only (seconds)
         player = 'auto',                     -- Audio player: 'auto', 'mpv', 'ffplay', etc.
