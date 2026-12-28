@@ -50,6 +50,10 @@ require("lazy").setup({
 	require("plugins.treesitter"),
 	require("plugins.tts"),
 	require("plugins.typst"),
+}, {
+	-- Also applies to build steps: compiling blink.cmp's Rust matcher can take
+	-- longer than the default 120s, and lazy.nvim then kills it mid-build.
+	git = { timeout = 600 },
 })
 
 require("luasnippets.diagnostics")
